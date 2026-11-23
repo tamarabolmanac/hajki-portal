@@ -7,7 +7,7 @@
   background: #0b0f0d;
   color: #e4ebe5;
   font-family: Arial, Helvetica, sans-serif;
-  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 110px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 150px);
   --g: #50c878;
   --card: #141a16;
   --muted: #6b7f6d;
@@ -82,3 +82,30 @@
   border-radius: 999px; padding: 0.42rem 1rem; font-family: inherit; font-size: 0.76rem; cursor: pointer;
 }
 .ex2-freset:hover { background: rgba(248, 113, 113, 0.12); }
+
+/* plutajuće "Mapa" dugme (ulaz u pretragu na mapi) */
+.ex2-mapfab {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
+  z-index: 55;
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  padding: 0.85rem 1.5rem; border-radius: 999px;
+  background: #50c878; color: #06210c; text-decoration: none;
+  font-weight: 800; font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(80, 200, 120, 0.18);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.ex2-mapfab:hover { transform: translateX(-50%) translateY(-2px); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6), 0 0 0 6px rgba(80, 200, 120, 0.22); }
+.ex2-mapfab:active { transform: translateX(-50%) scale(0.97); }
+/* u aplikaciji sedi iznad donje navigacije */
+.ex2-mapfab--app { bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); }
+
+/* broj ruta + sortiranje (izdvojene / najnovije / najstarije) */
+.ex2-countrow { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 1rem; }
+.ex2-countrow .ex2-count { margin: 0; }
+.ex2-sort { display: inline-flex; background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 3px; }
+.ex2-sort__btn {
+  background: none; border: none; color: var(--muted); cursor: pointer; font-family: inherit;
+  font-size: 0.74rem; font-weight: 600; padding: 0.38rem 0.85rem; border-radius: 999px; white-space: nowrap;
+}
+.ex2-sort__btn.is-active { background: var(--g); color: #06210c; }

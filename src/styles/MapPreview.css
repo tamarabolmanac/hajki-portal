@@ -1,0 +1,35 @@
+/* Umanjena mapa (ulaz u "Pretragu na mapi"). mp- scoped. */
+.mp-card {
+  position: relative;
+  display: block;
+  height: 300px;
+  border-radius: 20px;
+  overflow: hidden;
+  text-decoration: none;
+  color: #e4ebe5;
+  border: 1px solid rgba(80, 200, 120, 0.25);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.mp-card:hover { transform: translateY(-2px); border-color: rgba(80, 200, 120, 0.6); box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(80, 200, 120, 0.2); }
+.mp-card:focus-visible { outline: 2px solid #50c878; outline-offset: 3px; }
+@media (max-width: 700px) { .mp-card { height: 230px; border-radius: 16px; } }
+
+.mp-map { position: absolute; inset: 0; }
+.mp-shield { position: absolute; inset: 0; cursor: pointer; }
+
+.mp-bar {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem;
+  padding: 3.5rem 1.25rem 1.1rem;
+  background: linear-gradient(to top, rgba(11, 15, 13, 0.95) 25%, rgba(11, 15, 13, 0));
+  pointer-events: none;
+}
+.mp-bar__txt { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.mp-kicker { color: #50c878; font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 700; }
+.mp-count { color: rgba(228, 235, 229, 0.6); font-size: 0.8rem; }
+.mp-open {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.4rem;
+  background: #50c878; color: #06210c; border-radius: 999px;
+  padding: 0.6rem 1.1rem; font-weight: 800; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase;
+}

@@ -181,3 +181,28 @@
   gap: 0.3rem;
 }
 .route-card__like.is-on { color: #ff6b6b; }
+
+/* Izdvojene (admin ★) rute */
+.route-card--featured { box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.55), 0 12px 32px rgba(250, 204, 21, 0.08); }
+.route-card__star {
+  position: absolute;
+  top: 12px;
+  right: 58px; /* levo od bookmark dugmeta */
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.route-card__star:hover { transform: scale(1.06); }
+.route-card__star.is-on { color: #facc15; border-color: rgba(250, 204, 21, 0.6); background: rgba(40, 32, 0, 0.6); }
+.route-card__star.is-static { cursor: default; }
+.route-card__star.is-static:hover { transform: none; }

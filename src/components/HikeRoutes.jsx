@@ -8,6 +8,7 @@ import RouteCard from './RouteCard';
 import TagPicker from './TagPicker';
 import ActivityIcon from './ActivityIcon';
 import { useT } from '../i18n/I18nProvider';
+import useIsAdmin from '../utils/useIsAdmin';
 import '../styles/Explore.css';
 
 const HERO_IMG = '/img/routes-bgd.jpg';
@@ -18,6 +19,20 @@ const diffKey = (d) => {
   return 'medium';
 };
 const DIFF_PILLS = ['all', 'easy', 'medium', 'hard'];
+const SORTS = ['featured', 'newest', 'oldest'];
+
+// Isti redosled kao backend (/routes?sort=...) — primenjuje se i na nearby/my_routes
+// i odmah posle admin ★ promene.
+const ts = (v) => (v ? new Date(v).getTime() || 0 : 0);
+const sortRoutes = (list, sort) => {
+  const arr = [...list];
+  if (sort === 'oldest') return arr.sort((a, b) => ts(a.created_at) - ts(b.created_at));
+  if (sort === 'newest') return arr.sort((a, b) => ts(b.created_at) - ts(a.created_at));
+  return arr.sort((a, b) =>
+    (Number(!!b.featured) - Number(!!a.featured)) ||
+    (ts(b.featured_at) - ts(a.featured_at)) ||
+    (ts(b.created_at) - ts(a.created_at)));
+};
 
 const FILTERS_STORAGE_KEY = 'explore:filters';
 const readSavedFilters = () => {
@@ -45,6 +60,7 @@ const Shell = ({ children }) => {
 
 export const HikeRoutes = (props) => {
   const { t } = useT();
+  const isAdmin = useIsAdmin();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -57,6 +73,7 @@ export const HikeRoutes = (props) => {
   const [debouncedSearch, setDebouncedSearch] = useState((saved.searchTerm || '').trim());
   const [diff, setDiff] = useState(saved.diff || 'all');
   const [activeTags, setActiveTags] = useState(saved.activeTags || []);
+  const [sort, setSort] = useState(SORTS.includes(saved.sort) ? saved.sort : 'featured');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [radius, setRadius] = useState(saved.radius ?? null); // null | 5 | 10 | 25 | 50
   const [myRoutesOnly, setMyRoutesOnly] = useState(!!saved.myRoutesOnly);
@@ -114,10 +131,10 @@ export const HikeRoutes = (props) => {
   useEffect(() => {
     try {
       sessionStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify({
-        searchTerm, diff, activeTags, radius, myRoutesOnly, followingOnly, activityHike, activityBike,
+        searchTerm, diff, activeTags, radius, myRoutesOnly, followingOnly, activityHike, activityBike, sort,
       }));
     } catch { /* storage unavailable */ }
-  }, [searchTerm, diff, activeTags, radius, myRoutesOnly, followingOnly, activityHike, activityBike]);
+  }, [searchTerm, diff, activeTags, radius, myRoutesOnly, followingOnly, activityHike, activityBike, sort]);
 
   // Restored radius filter needs the location re-acquired after remount.
   useEffect(() => {
@@ -151,7 +168,7 @@ export const HikeRoutes = (props) => {
           setData(routes);
           setTotalPages(1);
         } else {
-          const params = new URLSearchParams({ page: 1, per_page: 20 });
+          const params = new URLSearchParams({ page: 1, per_page: 20, sort });
           if (followingOnly) params.set('scope', 'following');
           if (diff !== 'all') params.set('difficulty', diff);
           if (debouncedSearch) params.set('q', debouncedSearch);
@@ -169,13 +186,13 @@ export const HikeRoutes = (props) => {
     };
 
     fetchRoutes();
-  }, [radius, userLocation, myRoutesOnly, followingOnly, diff, debouncedSearch, activeTags, activityParam]);
+  }, [radius, userLocation, myRoutesOnly, followingOnly, diff, debouncedSearch, activeTags, activityParam, sort]);
 
   const handleLoadMore = async () => {
     const nextPage = page + 1;
     setLoadingMore(true);
     try {
-      const params = new URLSearchParams({ page: nextPage, per_page: 20 });
+      const params = new URLSearchParams({ page: nextPage, per_page: 20, sort });
       if (followingOnly && !myRoutesOnly && !radius) params.set('scope', 'following');
       if (diff !== 'all') params.set('difficulty', diff);
       if (debouncedSearch) params.set('q', debouncedSearch);
@@ -211,6 +228,30 @@ export const HikeRoutes = (props) => {
       setData((curr) => curr?.map((r) =>
         r.id === routeId ? { ...r, bookmarked_by_current_user: currentlyBookmarked } : r
       ));
+    }
+  };
+
+  // Admin ★ — izdvaja rutu (prikazuje se prva u podrazumevanom sortiranju).
+  const handleToggleFeatured = async (routeId, currentlyFeatured) => {
+    const next = !currentlyFeatured;
+    const nowIso = new Date().toISOString();
+    setData((curr) => curr?.map((r) =>
+      r.id === routeId ? { ...r, featured: next, featured_at: next ? nowIso : null } : r
+    ));
+    try {
+      const res = await authenticatedFetch(`/routes/${routeId}/feature`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ featured: next }),
+      });
+      setData((curr) => curr?.map((r) =>
+        r.id === routeId ? { ...r, featured: res.featured, featured_at: res.featured_at } : r
+      ));
+    } catch (error) {
+      setData((curr) => curr?.map((r) =>
+        r.id === routeId ? { ...r, featured: currentlyFeatured } : r
+      ));
+      setLikeError(error.message);
     }
   };
 
@@ -288,14 +329,14 @@ export const HikeRoutes = (props) => {
   };
 
   // search + difficulty filter
-  const filteredRoutes = (data || []).filter((r) => {
+  const filteredRoutes = sortRoutes((data || []).filter((r) => {
     const matchSearch =
       (r.title || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (r.description || '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchDiff = diff === 'all' || diffKey(r.difficulty) === diff;
     const matchTags = activeTags.length === 0 || activeTags.every((t) => (r.tags || []).includes(t));
     return matchSearch && matchDiff && matchTags;
-  });
+  }), sort);
 
   if (error) {
     return <Shell><p className="ex2-error" style={{ marginTop: '1.5rem' }}>⚠️ {error}</p></Shell>;
@@ -328,10 +369,6 @@ export const HikeRoutes = (props) => {
 
       {/* single filter toggle */}
       <div className="ex2-filters">
-        <Link to="/map-search" className="ex2-fbtn" style={{ marginLeft: 0, marginRight: 'auto' }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
-          {t('ex.mapSearch')}
-        </Link>
         <button type="button" className={`ex2-fbtn ${filtersOpen || totalActiveFilters > 0 ? 'is-active' : ''}`} onClick={() => setFiltersOpen((v) => !v)}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><line x1="8" y1="12" x2="16" y2="12" /><line x1="11" y1="18" x2="13" y2="18" /></svg>
           {t('ex.filters')}{totalActiveFilters > 0 && <span className="ex2-fbadge">{totalActiveFilters}</span>}
@@ -410,7 +447,16 @@ export const HikeRoutes = (props) => {
         </div>
       )}
 
-      <p className="ex2-count">{filteredRoutes.length} {filteredRoutes.length === 1 ? t('ex.count_one') : t('ex.count_many')}</p>
+      <div className="ex2-countrow">
+        <p className="ex2-count">{filteredRoutes.length} {filteredRoutes.length === 1 ? t('ex.count_one') : t('ex.count_many')}</p>
+        <div className="ex2-sort" role="group" aria-label="Sort">
+          {SORTS.map((key) => (
+            <button key={key} type="button" className={`ex2-sort__btn ${sort === key ? 'is-active' : ''}`} onClick={() => setSort(key)} aria-pressed={sort === key}>
+              {t(`sort.${key}`)}
+            </button>
+          ))}
+        </div>
+      </div>
       {likeError && <p className="ex2-error">{likeError}</p>}
 
       {filteredRoutes.length > 0 ? (
@@ -421,6 +467,7 @@ export const HikeRoutes = (props) => {
               hike={hike}
               onToggleLike={handleToggleLike}
               onToggleBookmark={handleToggleBookmark}
+              onToggleFeatured={isAdmin ? handleToggleFeatured : undefined}
               priority={index < 3}
             />
           ))}
@@ -436,6 +483,12 @@ export const HikeRoutes = (props) => {
           {loadingMore ? t('ex.loadingMore') : t('ex.loadMore')}
         </button>
       )}
+
+      {/* plutajuće dugme — uvek vidljivo dok se skroluje lista */}
+      <Link to="/map-search" className={`ex2-mapfab ${isMobileApp() ? 'ex2-mapfab--app' : ''}`} aria-label={t('ex.mapSearch')}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 4 6 2 6-2v14l-6 2-6-2-6 2V6z" /><path d="M9 4v14M15 6v14" /></svg>
+        {t('map.fab')}
+      </Link>
     </Shell>
   );
 }

@@ -4,6 +4,7 @@ import { config } from '../config';
 import RouteCard from './RouteCard';
 import { useT } from '../i18n/I18nProvider';
 import HajkiMark from './HajkiMark';
+import MapPreview from './MapPreview';
 import { pickRandomHero } from '../utils/homeHero';
 import '../styles/Home.css';
 
@@ -24,6 +25,7 @@ const noop = () => {};
 export const Home = () => {
   const { t } = useT();
   const [routes, setRoutes] = useState([]);
+  const [loggedIn] = useState(() => { try { return !!localStorage.getItem('authToken'); } catch { return false; } });
 
   // Nasumična hero slika pri svakom ulasku na Home (izbegava ponavljanje iste zaredom).
   const [heroSrc] = useState(() => {
@@ -41,7 +43,7 @@ export const Home = () => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(`${config.apiUrl}/routes?page=1&per_page=6`, {
+        const res = await fetch(`${config.apiUrl}/routes?page=1&per_page=6&sort=newest`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok) return;
@@ -67,6 +69,13 @@ export const Home = () => {
           </div>
         </div>
       </section>
+
+      {/* map preview — brz ulaz u pretragu na mapi */}
+      {loggedIn && (
+        <section className="hm-section hm-section--map">
+          <MapPreview />
+        </section>
+      )}
 
       {/* features */}
       <section className="hm-features">

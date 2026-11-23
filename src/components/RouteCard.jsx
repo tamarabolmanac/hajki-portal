@@ -33,13 +33,21 @@ const IcRoute = () => (
  * Route card matching the dark Figma card design. Self-contained styles
  * (RouteCard.css) so it doesn't touch the legacy `.hike-card` used elsewhere.
  */
-export default function RouteCard({ hike, onToggleLike, onToggleBookmark, priority }) {
+const IcStar = ({ filled }) => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 2.8 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.6l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" /></svg>
+);
+
+/**
+ * onToggleFeatured (opciono) — prosleđuje se samo adminu; tada je zvezdica dugme.
+ * Ostali korisnici vide zvezdicu samo na izdvojenim rutama.
+ */
+export default function RouteCard({ hike, onToggleLike, onToggleBookmark, onToggleFeatured, priority }) {
   const { t } = useT();
   const diff = difficultyMeta(hike.difficulty);
   const date = fmtDate(hike.created_at);
 
   return (
-    <article className="route-card">
+    <article className={`route-card ${hike.featured ? 'route-card--featured' : ''}`}>
       <Link to={`/route/${hike.id}`} className="route-card__media">
         <img
           src={hike.thumbnail_url || defaultRouteImage(hike.id)}
@@ -49,6 +57,22 @@ export default function RouteCard({ hike, onToggleLike, onToggleBookmark, priori
           className={hike.thumbnail_url ? '' : 'route-card__img--default'}
         />
         <span className={`route-card__badge route-card__badge--${diff.cls}`}>{t(DIFF_KEY[diff.cls])}</span>
+        {onToggleFeatured ? (
+          <button
+            type="button"
+            className={`route-card__star ${hike.featured ? 'is-on' : ''}`}
+            onClick={(e) => { e.preventDefault(); onToggleFeatured(hike.id, !!hike.featured); }}
+            aria-pressed={!!hike.featured}
+            aria-label={t(hike.featured ? 'feat.remove' : 'feat.add')}
+            title={t(hike.featured ? 'feat.remove' : 'feat.add')}
+          >
+            <IcStar filled={!!hike.featured} />
+          </button>
+        ) : hike.featured && (
+          <span className="route-card__star is-on is-static" title={t('feat.label')} aria-label={t('feat.label')}>
+            <IcStar filled />
+          </span>
+        )}
         <button
           type="button"
           className={`route-card__bookmark ${hike.bookmarked_by_current_user ? 'is-on' : ''}`}

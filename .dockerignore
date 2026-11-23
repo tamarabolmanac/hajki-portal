@@ -5,3 +5,10 @@ Dockerfile
 .git
 .gitignore
 .env
+# Native/Capacitor i build artefakti — web image-u ne trebaju (android/ je ~2.5 GB zbog Gradle keša)
+android
+ios
+build
+*.apk
+*.aab
+.gradle-user-home

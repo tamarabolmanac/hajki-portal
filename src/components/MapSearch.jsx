@@ -12,7 +12,7 @@ const INITIAL_CENTER = { lat: 44.8125, lng: 20.4612 }; // Beograd (fallback pre 
 const PIN_PATH = 'M12 2C7.58 2 4 5.58 4 10c0 5.5 8 12 8 12s8-6.5 8-12c0-4.42-3.58-8-8-8z';
 
 /** Boja pina po težini rute. */
-const diffColor = (d) => {
+export const diffColor = (d) => {
   const v = (d || '').toLowerCase();
   if (v.includes('hard') || v.includes('teš') || v.includes('tes')) return '#ef4444';
   if (v.includes('eas') || v.includes('lak')) return '#22c55e';
