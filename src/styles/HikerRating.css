@@ -1,0 +1,62 @@
+/* Planinarski rejting (placeholder) — koristi promenljive iz .pf-page (Profile.css) */
+
+.hr-badge {
+  color: var(--g);
+  background: rgba(80, 200, 120, 0.1);
+  border: 1px solid rgba(80, 200, 120, 0.3);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hr-label { color: var(--muted); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; }
+
+/* karakter: amblem + naziv */
+.hr-character { display: flex; align-items: center; gap: 1rem; margin-top: 1.1rem; }
+
+.hr-emblem {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--g);
+  background: #1a221c;
+  border: 2px dashed rgba(80, 200, 120, 0.35);
+}
+
+.hr-character__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.45rem; }
+
+/* napredak */
+.hr-progress { margin-top: 1.1rem; display: flex; flex-direction: column; gap: 0.45rem; }
+.hr-bar { height: 8px; border-radius: 999px; background: #1a221c; border: 1px solid var(--border); overflow: hidden; }
+.hr-bar__fill { width: 35%; height: 100%; border-radius: 999px; }
+
+/* sivi "skeleton" blokovi umesto pravih podataka */
+.hr-skel {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #232d26 0%, #2c3a30 50%, #232d26 100%);
+  background-size: 200% 100%;
+  animation: hr-shimmer 1.6s ease-in-out infinite;
+}
+.hr-skel--title { height: 16px; width: 55%; max-width: 180px; }
+.hr-skel--line { height: 10px; width: 80%; max-width: 260px; }
+
+.hr-note { margin-top: 1rem; font-size: 0.85rem; }
+
+@keyframes hr-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hr-skel { animation: none; }
+}
