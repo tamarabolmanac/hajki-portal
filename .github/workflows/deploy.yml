@@ -1,37 +1,57 @@
-name: Deploy Backend to VPS
+name: Deploy frontend
 
+# Pokrece se na svaki push na master, ili rucno: Actions -> Deploy frontend -> Run workflow
 on:
   push:
-    branches:
-      - master
+    branches: [master]
+  workflow_dispatch:
+
+# Dva deploy-a nikad ne idu istovremeno; novi ceka da se prethodni zavrsi
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 30
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Log in to GHCR
-        run: echo ${{ secrets.GHCR_PAT }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-
-      - name: Build and Push Docker image
-        run: |
-          IMAGE_NAME=ghcr.io/tamarabolmanac/hajki-portal:latest
-          docker build -t $IMAGE_NAME .
-          docker push $IMAGE_NAME
-
-      # 4️⃣ Deploy na tvoj server
-      - name: Deploy to VPS via SSH
-        uses: appleboy/ssh-action@v0.1.10
+      - name: Deploy na VPS preko SSH
+        uses: appleboy/ssh-action@v1
+        env:
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          envs: DEPLOY_PATH
+          command_timeout: 25m
           script: |
-            cd /home/${{ secrets.SSH_USER }}/hajki
-            docker login ghcr.io -u tamarabolmanac -p ${{ secrets.GHCR_PAT }}
-            docker-compose pull frontend
-            docker-compose up -d frontend
+            set -euo pipefail
+
+            # Folder u kome je docker-compose.yml (sa podfolderima hajki-portal i haji-api-backend)
+            cd "$DEPLOY_PATH"
+
+            # Radi i sa novim "docker compose" i sa starim "docker-compose"
+            if docker compose version >/dev/null 2>&1; then DC="docker compose"; else DC="docker-compose"; fi
+
+            echo "==> git pull (hajki-portal)"
+            # --ff-only: ako na serveru postoje lokalni commit-i, deploy staje umesto da ih pregazi
+            git -C hajki-portal pull --ff-only origin master
+            echo "Verzija: $(git -C hajki-portal log -1 --format='%h %s')"
+
+            echo "==> build"
+            $DC build frontend
+
+            echo "==> restart"
+            # --no-deps: restartuje samo frontend, backend i baza ostaju netaknuti
+            $DC up -d --no-deps frontend
+
+            echo "==> ciscenje starih image-a"
             docker image prune -f
+
+            $DC ps frontend
