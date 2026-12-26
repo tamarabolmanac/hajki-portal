@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { authenticatedFetch } from '../utils/api';
 import ConfirmModal from './ConfirmModal';
 import LanguageSwitcher from './LanguageSwitcher';
+import HikerRating from './HikerRating';
 import { useT } from '../i18n/I18nProvider';
 import '../styles/Profile.css';
 
@@ -271,6 +272,9 @@ export const Profile = () => {
             <div className="pf-stat__label">{t('pf.routes')}</div>
           </div>
         </div>
+
+        {/* planinarski rejting (placeholder dok backend ne doda podatke) */}
+        <HikerRating />
 
         {/* edit form */}
         <div className="pf-card">
