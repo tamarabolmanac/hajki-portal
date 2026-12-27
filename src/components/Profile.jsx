@@ -274,7 +274,7 @@ export const Profile = () => {
         </div>
 
         {/* planinarski rejting (placeholder dok backend ne doda podatke) */}
-        <HikerRating />
+        <HikerRating rating={userDetails?.rating} />
 
         {/* edit form */}
         <div className="pf-card">
